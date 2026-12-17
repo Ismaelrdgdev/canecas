@@ -1,32 +1,49 @@
-import { useCallback, useEffect, useState } from 'react';
-import { listarVendas, registrarVenda } from '../services/vendasService.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { definirPagamento, listarVendas, registrarVenda } from '../services/vendasService.js';
 import { mensagemDeErro } from '../lib/erros.js';
 
-export function useVendas() {
+// status: 'todas' | 'pendentes' | 'pagas'
+export function useVendas(status = 'todas') {
   const [vendas, setVendas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const ultimaRequisicao = useRef(0);
 
   const recarregar = useCallback(async () => {
+    const requisicao = ++ultimaRequisicao.current;
     try {
       setErro(null);
-      setVendas(await listarVendas());
+      const dados = await listarVendas({ status });
+      if (requisicao === ultimaRequisicao.current) setVendas(dados);
     } catch (e) {
-      setErro(mensagemDeErro(e));
+      if (requisicao === ultimaRequisicao.current) setErro(mensagemDeErro(e));
     } finally {
-      setCarregando(false);
+      if (requisicao === ultimaRequisicao.current) setCarregando(false);
     }
-  }, []);
+  }, [status]);
 
   useEffect(() => {
+    setCarregando(true);
     recarregar();
   }, [recarregar]);
 
-  const registrar = useCallback(async (dados) => {
-    const venda = await registrarVenda(dados);
-    setVendas((atual) => [venda, ...atual]);
-    return venda;
-  }, []);
+  const registrar = useCallback(
+    async (dados) => {
+      const venda = await registrarVenda(dados);
+      await recarregar();
+      return venda;
+    },
+    [recarregar],
+  );
 
-  return { vendas, carregando, erro, recarregar, registrar };
+  const alterarPagamento = useCallback(
+    async (dados) => {
+      const venda = await definirPagamento(dados);
+      await recarregar();
+      return venda;
+    },
+    [recarregar],
+  );
+
+  return { vendas, carregando, erro, recarregar, registrar, alterarPagamento };
 }

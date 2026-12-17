@@ -18,9 +18,9 @@ export default function ConfigAusente() {
   ].join('\n');
 
   return (
-    <div className="login">
-      <div className="login__cartao">
-        <h1 className="titulo-marca">Falta configurar o Supabase</h1>
+    <div className="config-ausente">
+      <div className="config-ausente__cartao">
+        <h1>Falta configurar o Supabase</h1>
         <p className="texto-suave">
           Crie o arquivo <code>frontend/.env</code> a partir do <code>.env.example</code> e preencha:
         </p>

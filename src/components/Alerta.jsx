@@ -1,14 +1,10 @@
-export default function Alerta({ tipo = 'erro', children, onFechar }) {
+// Aviso dentro de formulários e painéis. Para confirmações use o toast (useToast).
+export default function Alerta({ tipo = 'erro', children }) {
   if (!children) return null;
 
   return (
     <div className={`alerta alerta--${tipo}`} role={tipo === 'erro' ? 'alert' : 'status'}>
-      <span>{children}</span>
-      {onFechar && (
-        <button type="button" className="alerta__fechar" onClick={onFechar} aria-label="Fechar aviso">
-          ×
-        </button>
-      )}
+      {children}
     </div>
   );
 }

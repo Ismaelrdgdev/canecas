@@ -1,8 +1,16 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { ClipboardCheck, Package, Wallet } from 'lucide-react';
 import Alerta from '../components/Alerta.jsx';
+import { Marca } from '../components/Layout.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { mensagemDeErro } from '../lib/erros.js';
+
+const DESTAQUES = [
+  { Icone: Package, texto: 'Estoque com foto, preço e alerta de produto acabando' },
+  { Icone: ClipboardCheck, texto: 'Cada venda desconta do estoque automaticamente' },
+  { Icone: Wallet, texto: 'Controle de quem já pagou e de quem falta pagar' },
+];
 
 export default function LoginPage() {
   const { usuario, carregando, entrar, cadastrar } = useAuth();
@@ -13,7 +21,7 @@ export default function LoginPage() {
   const [erro, setErro] = useState(null);
   const [aviso, setAviso] = useState(null);
 
-  if (!carregando && usuario) return <Navigate to="/produtos" replace />;
+  if (!carregando && usuario) return <Navigate to="/painel" replace />;
 
   const cadastrando = modo === 'cadastrar';
 
@@ -40,51 +48,68 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login">
-      <form className="login__cartao" onSubmit={enviar}>
-        <div className="marca marca--grande">
-          <span className="marca__icone" aria-hidden="true">☕</span>
-          Canecaria
+    <div className="acesso">
+      <section className="acesso__vitrine">
+        <Marca escura />
+        <div className="acesso__texto">
+          <h1>Sua loja de canecas, sempre em ordem.</h1>
+          <p>Gerencie estoque, vendas e pagamentos em um só lugar.</p>
+          <ul className="acesso__lista">
+            {DESTAQUES.map(({ Icone, texto }) => (
+              <li key={texto}>
+                <span aria-hidden="true"><Icone size={16} /></span>
+                {texto}
+              </li>
+            ))}
+          </ul>
         </div>
-        <h1 className="titulo-marca">{cadastrando ? 'Criar sua conta' : 'Entrar no painel'}</h1>
-        <p className="texto-suave">Cadastre canecas, controle o estoque e registre suas vendas.</p>
+      </section>
 
-        <Alerta tipo="erro">{erro}</Alerta>
-        <Alerta tipo="sucesso">{aviso}</Alerta>
+      <section className="acesso__formulario">
+        <form className="acesso__cartao" onSubmit={enviar}>
+          <div className="acesso__marca-mobile"><Marca /></div>
+          <h2>{cadastrando ? 'Criar sua conta' : 'Entrar na sua conta'}</h2>
+          <p className="texto-suave">
+            {cadastrando ? 'Leva menos de um minuto.' : 'Bem-vindo de volta! Entre para continuar.'}
+          </p>
 
-        <label className="campo">
-          <span>E-mail</span>
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
+          <Alerta>{erro}</Alerta>
+          <Alerta tipo="sucesso">{aviso}</Alerta>
 
-        <label className="campo">
-          <span>Senha</span>
-          <input
-            type="password"
-            autoComplete={cadastrando ? 'new-password' : 'current-password'}
-            minLength={6}
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            required
-          />
-        </label>
+          <label className="campo">
+            <span className="campo__rotulo">E-mail</span>
+            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </label>
 
-        <button type="submit" className="botao botao--primario botao--cheio" disabled={enviando}>
-          {enviando ? 'Aguarde…' : cadastrando ? 'Criar conta' : 'Entrar'}
-        </button>
+          <label className="campo">
+            <span className="campo__rotulo">Senha</span>
+            <input
+              type="password"
+              autoComplete={cadastrando ? 'new-password' : 'current-password'}
+              minLength={6}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+            />
+          </label>
 
-        <button
-          type="button"
-          className="botao botao--link"
-          onClick={() => {
-            setModo(cadastrando ? 'entrar' : 'cadastrar');
-            setErro(null);
-            setAviso(null);
-          }}
-        >
-          {cadastrando ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar agora'}
-        </button>
-      </form>
+          <button type="submit" className="botao botao--primario botao--cheio botao--grande" disabled={enviando}>
+            {enviando ? 'Aguarde…' : cadastrando ? 'Criar conta' : 'Entrar'}
+          </button>
+
+          <button
+            type="button"
+            className="botao botao--link"
+            onClick={() => {
+              setModo(cadastrando ? 'entrar' : 'cadastrar');
+              setErro(null);
+              setAviso(null);
+            }}
+          >
+            {cadastrando ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar agora'}
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

@@ -1,105 +1,155 @@
 import { useMemo, useState } from 'react';
+import { Package, Plus, Search } from 'lucide-react';
 import Alerta from '../components/Alerta.jsx';
-import ProdutoForm from '../components/ProdutoForm.jsx';
-import ProdutoTabela from '../components/ProdutoTabela.jsx';
+import ProdutoCard from '../components/ProdutoCard.jsx';
+import ProdutoModal from '../components/ProdutoModal.jsx';
+import VendaModal from '../components/VendaModal.jsx';
+import ConfirmarModal from '../components/ui/ConfirmarModal.jsx';
+import EstadoVazio from '../components/ui/EstadoVazio.jsx';
+import { useToast } from '../contexts/ToastContext.jsx';
 import { useProdutos } from '../hooks/useProdutos.js';
-import { mensagemDeErro } from '../lib/erros.js';
+import { useVendas } from '../hooks/useVendas.js';
 import { formatarInteiro, formatarMoeda } from '../utils/formatadores.js';
+import { pluralizar } from '../utils/geral.js';
 
 export default function ProdutosPage() {
-  const { produtos, carregando, erro, criar, atualizar, excluir } = useProdutos();
-  const [emEdicao, setEmEdicao] = useState(null);
-  const [mensagem, setMensagem] = useState(null);
-  const [erroAcao, setErroAcao] = useState(null);
+  const toast = useToast();
+  const { produtos, carregando, erro, recarregar, criar, atualizar, excluir } = useProdutos();
+  const { registrar } = useVendas('pendentes');
+
+  const [busca, setBusca] = useState('');
+  const [produtoModal, setProdutoModal] = useState(null); // null | 'novo' | produto
+  const [aExcluir, setAExcluir] = useState(null);
+  const [vendendo, setVendendo] = useState(null); // produto escolhido para vender
 
   const resumo = useMemo(
     () => ({
-      tipos: produtos.length,
       unidades: produtos.reduce((soma, p) => soma + p.estoque, 0),
       valor: produtos.reduce((soma, p) => soma + p.preco * p.estoque, 0),
     }),
     [produtos],
   );
 
+  const filtrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return produtos;
+    return produtos.filter((p) => `${p.nome} ${p.descricao ?? ''}`.toLowerCase().includes(termo));
+  }, [produtos, busca]);
+
   async function salvar(dados) {
-    setMensagem(null);
-    setErroAcao(null);
-    if (emEdicao) {
-      await atualizar(emEdicao.id, dados);
-      setMensagem(`“${dados.nome}” foi atualizado.`);
-      setEmEdicao(null);
-    } else {
+    if (produtoModal === 'novo') {
       await criar(dados);
-      setMensagem(`“${dados.nome}” foi cadastrado com ${formatarInteiro(dados.estoque)} em estoque.`);
+      toast.sucesso(`“${dados.nome}” cadastrado com ${formatarInteiro(dados.estoque)} em estoque.`);
+    } else {
+      await atualizar(produtoModal, dados);
+      toast.sucesso(`“${dados.nome}” atualizado.`);
     }
+    setProdutoModal(null);
   }
 
-  async function remover(produto) {
-    const confirmou = window.confirm(
-      `Excluir “${produto.nome}”? O histórico de vendas dele será mantido.`,
-    );
-    if (!confirmou) return;
+  async function confirmarExclusao() {
+    await excluir(aExcluir);
+    toast.sucesso(`“${aExcluir.nome}” excluído.`);
+    setAExcluir(null);
+  }
 
-    setMensagem(null);
-    setErroAcao(null);
-    try {
-      await excluir(produto.id);
-      if (emEdicao?.id === produto.id) setEmEdicao(null);
-      setMensagem(`“${produto.nome}” foi excluído.`);
-    } catch (e) {
-      setErroAcao(mensagemDeErro(e));
-    }
+  async function vender(dados) {
+    const venda = await registrar(dados);
+    await recarregar();
+    setVendendo(null);
+    toast.sucesso(
+      `Venda registrada: ${formatarInteiro(venda.quantidade)}× ${venda.produto_nome} (${formatarMoeda(venda.total)}).`,
+    );
   }
 
   return (
     <>
-      <div className="pagina__cabecalho">
-        <h1>Estoque</h1>
-        <p className="texto-suave">Cadastre canecas novas e acompanhe quanto resta de cada uma.</p>
-      </div>
-
-      <section className="resumo" aria-label="Resumo do estoque">
-        <div className="resumo__item">
-          <span>Produtos</span>
-          <strong>{formatarInteiro(resumo.tipos)}</strong>
+      <header className="pagina__cabecalho">
+        <div>
+          <h1>Estoque</h1>
+          <p className="texto-suave">
+            {formatarInteiro(produtos.length)} {pluralizar(produtos.length, 'produto', 'produtos')} ·{' '}
+            {formatarInteiro(resumo.unidades)} un. · {formatarMoeda(resumo.valor)} em estoque
+          </p>
         </div>
-        <div className="resumo__item">
-          <span>Unidades em estoque</span>
-          <strong>{formatarInteiro(resumo.unidades)}</strong>
-        </div>
-        <div className="resumo__item">
-          <span>Valor em estoque</span>
-          <strong>{formatarMoeda(resumo.valor)}</strong>
-        </div>
-      </section>
+        <button type="button" className="botao botao--primario" onClick={() => setProdutoModal('novo')}>
+          <Plus size={16} aria-hidden="true" /> Novo produto
+        </button>
+      </header>
 
-      <Alerta tipo="sucesso" onFechar={() => setMensagem(null)}>{mensagem}</Alerta>
-      <Alerta tipo="erro" onFechar={() => setErroAcao(null)}>{erroAcao}</Alerta>
+      <Alerta>{erro}</Alerta>
 
-      <ProdutoForm
-        key={emEdicao?.id ?? 'novo'}
-        produto={emEdicao}
-        onSubmit={salvar}
-        onCancelar={() => setEmEdicao(null)}
+      {produtos.length > 0 && (
+        <div className="busca">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar caneca…"
+            aria-label="Buscar produto"
+          />
+        </div>
+      )}
+
+      {carregando ? (
+        <div className="produtos" aria-busy="true">
+          {[0, 1, 2].map((n) => <div key={n} className="produto produto--esqueleto esqueleto" />)}
+        </div>
+      ) : produtos.length === 0 ? (
+        <div className="cartao">
+          <EstadoVazio
+            Icone={Package}
+            titulo="Nenhum produto cadastrado"
+            texto="Cadastre sua primeira caneca com foto, preço e quantidade em estoque."
+          >
+            <button type="button" className="botao botao--primario" onClick={() => setProdutoModal('novo')}>
+              <Plus size={16} aria-hidden="true" /> Cadastrar produto
+            </button>
+          </EstadoVazio>
+        </div>
+      ) : filtrados.length === 0 ? (
+        <div className="cartao">
+          <EstadoVazio Icone={Search} titulo="Nada encontrado" texto={`Nenhum produto corresponde a “${busca}”.`} />
+        </div>
+      ) : (
+        <div className="produtos">
+          {filtrados.map((produto) => (
+            <ProdutoCard
+              key={produto.id}
+              produto={produto}
+              onEditar={setProdutoModal}
+              onExcluir={setAExcluir}
+              onVender={setVendendo}
+            />
+          ))}
+        </div>
+      )}
+
+      <ProdutoModal
+        aberto={Boolean(produtoModal)}
+        produto={produtoModal === 'novo' ? null : produtoModal}
+        onSalvar={salvar}
+        onFechar={() => setProdutoModal(null)}
       />
 
-      <section className="cartao">
-        <h2 className="cartao__titulo">Produtos cadastrados</h2>
-        <Alerta tipo="erro">{erro}</Alerta>
-        {carregando ? (
-          <p className="carregando">Carregando produtos…</p>
-        ) : (
-          <ProdutoTabela
-            produtos={produtos}
-            onEditar={(produto) => {
-              setMensagem(null);
-              setEmEdicao(produto);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onExcluir={remover}
-          />
-        )}
-      </section>
+      <ConfirmarModal
+        aberto={Boolean(aExcluir)}
+        titulo="Excluir produto"
+        mensagem={`Excluir “${aExcluir?.nome ?? ''}”? A foto será apagada, mas o histórico de vendas dele é mantido.`}
+        rotuloConfirmar="Excluir"
+        perigo
+        onConfirmar={confirmarExclusao}
+        onFechar={() => setAExcluir(null)}
+      />
+
+      <VendaModal
+        aberto={Boolean(vendendo)}
+        produtos={produtos}
+        produtoInicialId={vendendo?.id}
+        onRegistrar={vender}
+        onFechar={() => setVendendo(null)}
+      />
     </>
   );
 }
