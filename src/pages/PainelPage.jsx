@@ -5,11 +5,14 @@ import Alerta from '../components/Alerta.jsx';
 import Miniatura from '../components/Miniatura.jsx';
 import SeloEstoque from '../components/SeloEstoque.jsx';
 import VendaModal from '../components/VendaModal.jsx';
+import VendasPorCategoria from '../components/VendasPorCategoria.jsx';
 import EstadoVazio from '../components/ui/EstadoVazio.jsx';
 import Indicador from '../components/ui/Indicador.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
+import { useCategorias } from '../hooks/useCategorias.js';
 import { useProdutos } from '../hooks/useProdutos.js';
 import { useResumo } from '../hooks/useResumo.js';
+import { useResumoCategorias } from '../hooks/useResumoCategorias.js';
 import { useVendas } from '../hooks/useVendas.js';
 import {
   dataExtensa,
@@ -24,7 +27,9 @@ import { pluralizar } from '../utils/geral.js';
 export default function PainelPage() {
   const toast = useToast();
   const { produtos, carregando: carregandoProdutos, erro: erroProdutos, recarregar: recarregarProdutos } = useProdutos();
+  const { categorias } = useCategorias();
   const { resumo, carregando: carregandoResumo, erro: erroResumo, recarregar: recarregarResumo } = useResumo();
+  const { linhas: porCategoria, recarregar: recarregarPorCategoria } = useResumoCategorias();
   const { vendas: pendentes, registrar } = useVendas('pendentes');
   const [vendendo, setVendendo] = useState(false);
 
@@ -37,7 +42,7 @@ export default function PainelPage() {
 
   async function vender(dados) {
     const venda = await registrar(dados);
-    await Promise.all([recarregarProdutos(), recarregarResumo()]);
+    await Promise.all([recarregarProdutos(), recarregarResumo(), recarregarPorCategoria()]);
     setVendendo(false);
     toast.sucesso(
       `Venda registrada: ${formatarInteiro(venda.quantidade)}× ${venda.produto_nome} (${formatarMoeda(venda.total)}).`,
@@ -133,7 +138,7 @@ export default function PainelPage() {
           {carregandoProdutos ? (
             <p className="texto-suave lista-vazia">Carregando…</p>
           ) : produtos.length === 0 ? (
-            <EstadoVazio Icone={Package} titulo="Nenhum produto ainda" texto="Cadastre sua primeira caneca para começar.">
+            <EstadoVazio Icone={Package} titulo="Nenhum produto ainda" texto="Cadastre seu primeiro produto para começar.">
               <Link to="/produtos" className="botao botao--primario botao--pequeno">Cadastrar produto</Link>
             </EstadoVazio>
           ) : atencao.length === 0 ? (
@@ -154,10 +159,13 @@ export default function PainelPage() {
         </section>
       </div>
 
+      {categorias.length > 0 && <VendasPorCategoria linhas={porCategoria} categorias={categorias} />}
+
       <VendaModal
         aberto={vendendo}
         produtos={produtos}
-        onRegistrar={vender}
+        categorias={categorias}
+        onSalvar={vender}
         onFechar={() => setVendendo(false)}
       />
     </>

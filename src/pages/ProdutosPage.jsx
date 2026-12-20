@@ -8,14 +8,13 @@ import ConfirmarModal from '../components/ui/ConfirmarModal.jsx';
 import EstadoVazio from '../components/ui/EstadoVazio.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
 import { useProdutos } from '../hooks/useProdutos.js';
-import { useVendas } from '../hooks/useVendas.js';
+import { registrarVenda } from '../services/vendasService.js';
 import { formatarInteiro, formatarMoeda } from '../utils/formatadores.js';
 import { pluralizar } from '../utils/geral.js';
 
 export default function ProdutosPage() {
   const toast = useToast();
   const { produtos, carregando, erro, recarregar, criar, atualizar, excluir } = useProdutos();
-  const { registrar } = useVendas('pendentes');
 
   const [busca, setBusca] = useState('');
   const [produtoModal, setProdutoModal] = useState(null); // null | 'novo' | produto
@@ -32,11 +31,12 @@ export default function ProdutosPage() {
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    if (!termo) return produtos;
-    return produtos.filter((p) => `${p.nome} ${p.descricao ?? ''}`.toLowerCase().includes(termo));
+    return produtos.filter(
+      (p) => !termo || `${p.nome} ${p.descricao ?? ''}`.toLowerCase().includes(termo),
+    );
   }, [produtos, busca]);
 
-  async function salvar(dados) {
+  async function salvar({ ...dados }) {
     if (produtoModal === 'novo') {
       await criar(dados);
       toast.sucesso(`“${dados.nome}” cadastrado com ${formatarInteiro(dados.estoque)} em estoque.`);
@@ -54,13 +54,24 @@ export default function ProdutosPage() {
   }
 
   async function vender(dados) {
-    const venda = await registrar(dados);
+    const venda = await registrarVenda(dados);
     await recarregar();
     setVendendo(null);
     toast.sucesso(
       `Venda registrada: ${formatarInteiro(venda.quantidade)}× ${venda.produto_nome} (${formatarMoeda(venda.total)}).`,
     );
   }
+
+  const cartoes = (lista) =>
+    lista.map((produto) => (
+      <ProdutoCard
+        key={produto.id}
+        produto={produto}
+        onEditar={setProdutoModal}
+        onExcluir={setAExcluir}
+        onVender={setVendendo}
+      />
+    ));
 
   return (
     <>
@@ -72,9 +83,11 @@ export default function ProdutosPage() {
             {formatarInteiro(resumo.unidades)} un. · {formatarMoeda(resumo.valor)} em estoque
           </p>
         </div>
-        <button type="button" className="botao botao--primario" onClick={() => setProdutoModal('novo')}>
-          <Plus size={16} aria-hidden="true" /> Novo produto
-        </button>
+        <div className="cabecalho-acoes">
+          <button type="button" className="botao botao--primario" onClick={() => setProdutoModal('novo')}>
+            <Plus size={16} aria-hidden="true" /> Novo produto
+          </button>
+        </div>
       </header>
 
       <Alerta>{erro}</Alerta>
@@ -86,7 +99,7 @@ export default function ProdutosPage() {
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar caneca…"
+            placeholder="Buscar produto…"
             aria-label="Buscar produto"
           />
         </div>
@@ -101,7 +114,7 @@ export default function ProdutosPage() {
           <EstadoVazio
             Icone={Package}
             titulo="Nenhum produto cadastrado"
-            texto="Cadastre sua primeira caneca com foto, preço e quantidade em estoque."
+            texto="Cadastre seu primeiro produto com foto, categoria, preço e quantidade em estoque."
           >
             <button type="button" className="botao botao--primario" onClick={() => setProdutoModal('novo')}>
               <Plus size={16} aria-hidden="true" /> Cadastrar produto
@@ -110,25 +123,20 @@ export default function ProdutosPage() {
         </div>
       ) : filtrados.length === 0 ? (
         <div className="cartao">
-          <EstadoVazio Icone={Search} titulo="Nada encontrado" texto={`Nenhum produto corresponde a “${busca}”.`} />
+          <EstadoVazio
+            Icone={Search}
+            titulo="Nada encontrado"
+            texto={busca.trim() ? `Nenhum produto corresponde a “${busca}”.` : 'Nenhum produto cadastrado.'}
+          />
         </div>
       ) : (
-        <div className="produtos">
-          {filtrados.map((produto) => (
-            <ProdutoCard
-              key={produto.id}
-              produto={produto}
-              onEditar={setProdutoModal}
-              onExcluir={setAExcluir}
-              onVender={setVendendo}
-            />
-          ))}
-        </div>
+        <div className="produtos">{cartoes(filtrados)}</div>
       )}
 
       <ProdutoModal
         aberto={Boolean(produtoModal)}
         produto={produtoModal === 'novo' ? null : produtoModal}
+        categorias={[]}
         onSalvar={salvar}
         onFechar={() => setProdutoModal(null)}
       />
@@ -146,8 +154,9 @@ export default function ProdutosPage() {
       <VendaModal
         aberto={Boolean(vendendo)}
         produtos={produtos}
+        categorias={[]}
         produtoInicialId={vendendo?.id}
-        onRegistrar={vender}
+        onSalvar={vender}
         onFechar={() => setVendendo(null)}
       />
     </>

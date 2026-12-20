@@ -1,11 +1,15 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Coffee, LayoutDashboard, LogOut, Package, ShoppingBag } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Coffee, LayoutDashboard, LogOut, Moon, Package, ShoppingBag, Store, Sun } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useLoja } from '../contexts/LojaContext.jsx';
+import { urlDoLogo } from '../services/lojaService.js';
 
 const ITENS = [
   { para: '/painel', rotulo: 'Painel', Icone: LayoutDashboard },
   { para: '/produtos', rotulo: 'Estoque', Icone: Package },
   { para: '/vendas', rotulo: 'Vendas', Icone: ShoppingBag },
+  { para: '/loja', rotulo: 'Minha loja', Icone: Store },
 ];
 
 export function Marca({ escura = false }) {
@@ -14,19 +18,48 @@ export function Marca({ escura = false }) {
       <span className="marca__icone">
         <Coffee size={20} strokeWidth={2.2} aria-hidden="true" />
       </span>
-      <span className="marca__nome">Ger.Vendas</span>
+      <span className="marca__nome">Canecaria</span>
     </div>
   );
+}
+
+// Logo e nome da loja do usuário; enquanto o perfil não é preenchido, mostra a marca padrão.
+export function IdentidadeLoja({ escura = false, nome, logoPath }) {
+  if (!nome && !logoPath) return <Marca escura={escura} />;
+  const logo = urlDoLogo(logoPath);
+
+  return (
+    <div className={`marca ${escura ? 'marca--escura' : ''}`}>
+      <span className={`marca__icone ${logo ? 'marca__icone--logo' : ''}`}>
+        {logo ? <img src={logo} alt="" /> : <Store size={20} strokeWidth={2.2} aria-hidden="true" />}
+      </span>
+      <span className="marca__nome">{nome || 'Minha loja'}</span>
+    </div>
+  );
+}
+
+function IdentidadeDaConta({ escura }) {
+  const { loja } = useLoja();
+  return <IdentidadeLoja escura={escura} nome={loja?.nome?.trim()} logoPath={loja?.logo_path} />;
 }
 
 export default function Layout() {
   const { usuario, sair } = useAuth();
   const inicial = (usuario.email ?? '?').charAt(0).toUpperCase();
+  const [escuro, setEscuro] = useState(() => {
+    const salvo = localStorage.getItem('tema');
+    return salvo ? salvo === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', escuro ? 'dark' : 'light');
+    localStorage.setItem('tema', escuro ? 'dark' : 'light');
+  }, [escuro]);
 
   return (
     <div className="shell">
       <aside className="lateral">
-        <Marca escura />
+        <IdentidadeDaConta escura />
 
         <nav className="lateral__menu" aria-label="Principal">
           {ITENS.map(({ para, rotulo, Icone }) => (
@@ -45,8 +78,16 @@ export default function Layout() {
           <span className="avatar" aria-hidden="true">{inicial}</span>
           <div className="lateral__dados">
             <strong title={usuario.email}>{usuario.email}</strong>
-            <span>Minha loja</span>
+            <span>Minha conta</span>
           </div>
+          <button
+            type="button"
+            className="botao-icone"
+            onClick={() => setEscuro((atual) => !atual)}
+            aria-label={escuro ? 'Modo claro' : 'Modo escuro'}
+          >
+            {escuro ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
           <button type="button" className="botao-icone botao-icone--escuro" onClick={sair} aria-label="Sair">
             <LogOut size={18} />
           </button>
@@ -55,7 +96,7 @@ export default function Layout() {
 
       <div className="principal">
         <header className="topo-mobile">
-          <Marca />
+          <IdentidadeDaConta />
           <button type="button" className="botao-icone" onClick={sair} aria-label="Sair">
             <LogOut size={18} />
           </button>

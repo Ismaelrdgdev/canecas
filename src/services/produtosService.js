@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase.js';
 import { gerarId } from '../utils/geral.js';
 
 const BUCKET = 'produtos';
-const COLUNAS = 'id, nome, descricao, preco, estoque, imagem_path, created_at';
+const COLUNAS = 'id, nome, descricao, preco, estoque, imagem_path, categoria_id, created_at';
 
 export async function listarProdutos() {
   const { data, error } = await supabase.from('produtos').select(COLUNAS).order('nome');
@@ -10,20 +10,20 @@ export async function listarProdutos() {
   return data;
 }
 
-export async function criarProduto({ nome, descricao, preco, estoque, imagem_path }) {
+export async function criarProduto({ nome, descricao, preco, estoque, imagem_path, categoria_id }) {
   const { data, error } = await supabase
     .from('produtos')
-    .insert({ nome, descricao, preco, estoque, imagem_path })
+    .insert({ nome, descricao, preco, estoque, imagem_path, categoria_id })
     .select(COLUNAS)
     .single();
   if (error) throw error;
   return data;
 }
 
-export async function atualizarProduto(id, { nome, descricao, preco, estoque, imagem_path }) {
+export async function atualizarProduto(id, { nome, descricao, preco, estoque, imagem_path, categoria_id }) {
   const { data, error } = await supabase
     .from('produtos')
-    .update({ nome, descricao, preco, estoque, imagem_path })
+    .update({ nome, descricao, preco, estoque, imagem_path, categoria_id })
     .eq('id', id)
     .select(COLUNAS)
     .single();

@@ -4,7 +4,14 @@ import { TIPOS_IMAGEM } from '../utils/imagem.js';
 
 // Escolha de imagem com prévia. Quem usa guarda o arquivo escolhido e a
 // decisão de remover; o envio ao Storage acontece só ao salvar o produto.
-export default function CampoImagem({ urlAtual, arquivo, remover, onEscolher, onRemover }) {
+export default function CampoImagem({
+  rotulo = 'Imagem de referência',
+  urlAtual,
+  arquivo,
+  remover,
+  onEscolher,
+  onRemover,
+}) {
   const entradaRef = useRef(null);
   const [previa, setPrevia] = useState(null);
   const [arrastando, setArrastando] = useState(false);
@@ -37,7 +44,7 @@ export default function CampoImagem({ urlAtual, arquivo, remover, onEscolher, on
   return (
     <div className="campo">
       <span className="campo__rotulo">
-        Imagem de referência <small>(opcional)</small>
+        {rotulo} <small>(opcional)</small>
       </span>
 
       <div

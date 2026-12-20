@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { definirPagamento, listarVendas, registrarVenda } from '../services/vendasService.js';
+import {
+  definirPagamento,
+  editarVenda,
+  excluirVenda,
+  listarVendas,
+  registrarVenda,
+} from '../services/vendasService.js';
 import { mensagemDeErro } from '../lib/erros.js';
 
 // status: 'todas' | 'pendentes' | 'pagas'
-export function useVendas(status = 'todas') {
+// categoriaId: 'todas' | 'sem' | <id da categoria>
+export function useVendas(status = 'todas', categoriaId = 'todas') {
   const [vendas, setVendas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
@@ -13,14 +20,14 @@ export function useVendas(status = 'todas') {
     const requisicao = ++ultimaRequisicao.current;
     try {
       setErro(null);
-      const dados = await listarVendas({ status });
+      const dados = await listarVendas({ status, categoriaId });
       if (requisicao === ultimaRequisicao.current) setVendas(dados);
     } catch (e) {
       if (requisicao === ultimaRequisicao.current) setErro(mensagemDeErro(e));
     } finally {
       if (requisicao === ultimaRequisicao.current) setCarregando(false);
     }
-  }, [status]);
+  }, [status, categoriaId]);
 
   useEffect(() => {
     setCarregando(true);
@@ -36,6 +43,24 @@ export function useVendas(status = 'todas') {
     [recarregar],
   );
 
+  const editar = useCallback(
+    async (dados) => {
+      const venda = await editarVenda(dados);
+      await recarregar();
+      return venda;
+    },
+    [recarregar],
+  );
+
+  const excluir = useCallback(
+    async (dados) => {
+      const venda = await excluirVenda(dados);
+      await recarregar();
+      return venda;
+    },
+    [recarregar],
+  );
+
   const alterarPagamento = useCallback(
     async (dados) => {
       const venda = await definirPagamento(dados);
@@ -45,5 +70,5 @@ export function useVendas(status = 'todas') {
     [recarregar],
   );
 
-  return { vendas, carregando, erro, recarregar, registrar, alterarPagamento };
+  return { vendas, carregando, erro, recarregar, registrar, editar, excluir, alterarPagamento };
 }
