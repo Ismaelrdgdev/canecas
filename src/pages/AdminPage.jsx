@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Eye, KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { KeyRound, ShieldCheck, Trash2, UserPlus, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
 import {
-  alterarSenhaUsuario,
   criarAdministrador,
   excluirUsuario,
+  enviarLinkResetSenha,
   listarUsuarios,
 } from '../services/adminService.js';
 import { mensagemDeErro } from '../lib/erros.js';
@@ -24,11 +24,9 @@ export default function AdminPage() {
   const [erro, setErro] = useState(null);
 
   const [excluindo, setExcluindo] = useState(null);
-  const [senhaEmail, setSenhaEmail] = useState(null);
-  const [novaSenha, setNovaSenha] = useState('');
+  const [resetEmail, setResetEmail] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [erroLocal, setErroLocal] = useState(null);
-  const [mostrandoSenha, setMostrandoSenha] = useState(false);
 
   const éAdmin = ehAdministrador(usuario?.email);
 
@@ -80,18 +78,13 @@ export default function AdminPage() {
     }
   }
 
-  async function salvarSenha() {
-    if (novaSenha.trim().length < 8) {
-      setErroLocal('A senha deve ter pelo menos 8 caracteres.');
-      return;
-    }
+  async function enviarReset() {
     setOcupado(true);
     setErroLocal(null);
     try {
-      await alterarSenhaUsuario(senhaEmail, novaSenha);
-      setSenhaEmail(null);
-      setNovaSenha('');
-      toast.sucesso('Senha alterada com sucesso.');
+      await enviarLinkResetSenha(resetEmail);
+      setResetEmail(null);
+      toast.sucesso('Link de redefinição de senha enviado por e-mail.');
     } catch (e) {
       setErroLocal(mensagemDeErro(e));
     } finally {
@@ -194,16 +187,14 @@ export default function AdminPage() {
                   <button
                     type="button"
                     className="botao-icone"
-                    title="Alterar senha"
-                    aria-label={`Alterar senha de ${u.email ?? 'usuário'}`}
+                    title="Enviar link de redefinição de senha"
+                    aria-label={`Enviar link de redefinição de senha para ${u.email ?? 'usuário'}`}
                     onClick={() => {
-                      setSenhaEmail(u.email);
-                      setNovaSenha('');
-                      setMostrandoSenha(false);
+                      setResetEmail(u.email);
                       setErroLocal(null);
                     }}
                   >
-                    <KeyRound size={16} />
+                    <Mail size={16} />
                   </button>
                   <button
                     type="button"
@@ -221,45 +212,28 @@ export default function AdminPage() {
         )}
       </div>
 
-      <Modal aberto={Boolean(senhaEmail)} titulo="Alterar senha" onFechar={() => setSenhaEmail(null)} tamanho="pequeno">
+      <Modal aberto={Boolean(resetEmail)} titulo="Enviar link de redefinição de senha" onFechar={() => setResetEmail(null)} tamanho="pequeno">
         <form
           className="modal__conteudo formulario"
           onSubmit={(e) => {
             e.preventDefault();
-            salvarSenha();
+            enviarReset();
           }}
         >
           <Alerta>{erroLocal}</Alerta>
 
-          <label className="campo">
-            <span className="campo__rotulo">Nova senha para “{senhaEmail}”</span>
-            <div className="senha__campo">
-              <input
-                type={mostrandoSenha ? 'text' : 'password'}
-                value={novaSenha}
-                onChange={(e) => setNovaSenha(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                autoFocus
-              />
-              <button
-                type="button"
-                className="botao-icone"
-                onClick={() => setMostrandoSenha((v) => !v)}
-                aria-label={mostrandoSenha ? 'Ocultar senha' : 'Mostrar senha'}
-              >
-                <Eye size={16} />
-              </button>
-            </div>
-          </label>
+          <p className="texto-suave">
+            Um link de redefinição de senha será enviado para <strong>{resetEmail}</strong>.
+            O usuário receberá o e-mail com instruções para criar uma nova senha.
+          </p>
 
           <div className="modal__rodape modal__rodape--entre">
-            <span className="total">{novaSenha.trim().length < 8 ? 'Mínimo 8 caracteres' : ''}</span>
             <div className="modal__botoes">
-              <button type="button" className="botao botao--secundario" onClick={() => setSenhaEmail(null)} disabled={ocupado}>
+              <button type="button" className="botao botao--secundario" onClick={() => setResetEmail(null)} disabled={ocupado}>
                 Cancelar
               </button>
-              <button type="submit" className="botao botao--primario" disabled={ocupado || novaSenha.trim() < 8}>
-                {ocupado ? 'Salvando…' : 'Salvar nova senha'}
+              <button type="submit" className="botao botao--primario" disabled={ocupado}>
+                {ocupado ? 'Enviando…' : 'Enviar link por e-mail'}
               </button>
             </div>
           </div>

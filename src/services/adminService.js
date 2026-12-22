@@ -13,12 +13,21 @@ export async function listarUsuarios() {
   return data;
 }
 
-export async function alterarSenhaUsuario(email, novaSenha) {
-  const { error } = await supabase.rpc('admin_alterar_senha', {
-    p_email: email,
-    p_nova_senha: novaSenha,
+// O admin não altera a senha diretamente (não seguro). Em vez disso,
+// o admin envia um link de redefinição de senha para o e-mail do usuário
+// usando o fluxo oficial do Supabase Auth.
+export async function enviarLinkResetSenha(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + '/login',
   });
   if (error) throw error;
+
+  // Registro de auditoria (opcional)
+  try {
+    await supabase.rpc('admin_enviar_reset_senha', { p_email: email });
+  } catch {
+    // Ignora erro de log
+  }
 }
 
 export async function excluirUsuario(email) {

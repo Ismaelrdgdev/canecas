@@ -38,11 +38,18 @@ export function AuthProvider({ children }) {
     return { precisaConfirmar: !data.session };
   }, []);
 
+  const resetarSenha = useCallback(async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/login',
+    });
+    if (error) throw error;
+  }, []);
+
   const sair = useCallback(() => supabase.auth.signOut(), []);
 
   const valor = useMemo(
-    () => ({ usuario: sessao?.user ?? null, carregando, entrar, cadastrar, sair }),
-    [sessao, carregando, entrar, cadastrar, sair],
+    () => ({ usuario: sessao?.user ?? null, carregando, entrar, cadastrar, resetarSenha, sair }),
+    [sessao, carregando, entrar, cadastrar, resetarSenha, sair],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

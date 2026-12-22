@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ClipboardCheck, Package, Wallet } from 'lucide-react';
+import { ClipboardCheck, Mail, Package, Wallet } from 'lucide-react';
 import Alerta from '../components/Alerta.jsx';
 import { Marca } from '../components/Layout.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -12,9 +12,10 @@ const DESTAQUES = [
   { Icone: Wallet, texto: 'Controle de quem já pagou e de quem falta pagar' },
 ];
 
+
 export default function LoginPage() {
-  const { usuario, carregando, entrar, cadastrar } = useAuth();
-  const [modo, setModo] = useState('entrar');
+  const { usuario, carregando, entrar, cadastrar, resetarSenha } = useAuth();
+  const [modo, setModo] = useState('entrar'); // 'entrar' | 'cadastrar' | 'resetar'
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -24,6 +25,7 @@ export default function LoginPage() {
   if (!carregando && usuario) return <Navigate to="/painel" replace />;
 
   const cadastrando = modo === 'cadastrar';
+  const resetando = modo === 'resetar';
 
   async function enviar(evento) {
     evento.preventDefault();
@@ -37,6 +39,10 @@ export default function LoginPage() {
           setAviso('Conta criada! Enviamos um link de confirmação para o seu e-mail.');
           setModo('entrar');
         }
+      } else if (resetando) {
+        await resetarSenha(email.trim());
+        setAviso('Enviamos um link de redefinição de senha para o seu e-mail. Verifique sua caixa de entrada (e spam).');
+        setModo('entrar');
       } else {
         await entrar(email.trim(), senha);
       }
@@ -45,6 +51,12 @@ export default function LoginPage() {
     } finally {
       setEnviando(false);
     }
+  }
+
+  function trocarModo(novoModo) {
+    setModo(novoModo);
+    setErro(null);
+    setAviso(null);
   }
 
   return (
@@ -68,46 +80,83 @@ export default function LoginPage() {
       <section className="acesso__formulario">
         <form className="acesso__cartao" onSubmit={enviar}>
           <div className="acesso__marca-mobile"><Marca /></div>
-          <h2>{cadastrando ? 'Criar sua conta' : 'Entrar na sua conta'}</h2>
-          <p className="texto-suave">
-            {cadastrando ? 'Leva menos de um minuto.' : 'Bem-vindo de volta! Entre para continuar.'}
-          </p>
+
+          {!resetando && (
+            <><h2>{cadastrando ? 'Criar sua conta' : 'Entrar na sua conta'}</h2><p className="texto-suave">
+              {cadastrando ? 'Leva menos de um minuto.' : 'Bem-vindo de volta! Entre para continuar.'}
+            </p></>
+          )}
+
+          {resetando && (
+            <>
+              <h2>Redefinir senha</h2>
+              <p className="texto-suave">Informe seu e-mail para receber o link de redefinição.</p>
+            </>
+          )}
 
           <Alerta>{erro}</Alerta>
           <Alerta tipo="sucesso">{aviso}</Alerta>
 
           <label className="campo">
             <span className="campo__rotulo">E-mail</span>
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </label>
-
-          <label className="campo">
-            <span className="campo__rotulo">Senha</span>
             <input
-              type="password"
-              autoComplete={cadastrando ? 'new-password' : 'current-password'}
-              minLength={6}
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
+              type="email"
+              autoComplete={cadastrando ? 'email' : 'current-password'}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </label>
 
+          {!resetando && (
+            <label className="campo">
+              <span className="campo__rotulo">Senha</span>
+              <input
+                type="password"
+                autoComplete={cadastrando ? 'new-password' : 'current-password'}
+                minLength={6}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required={!cadastrando}
+              />
+            </label>
+          )}
+
           <button type="submit" className="botao botao--primario botao--cheio botao--grande" disabled={enviando}>
-            {enviando ? 'Aguarde…' : cadastrando ? 'Criar conta' : 'Entrar'}
+            {enviando ? 'Aguarde…' : resetando ? 'Enviar link' : cadastrando ? 'Criar conta' : 'Entrar'}
           </button>
 
-          <button
-            type="button"
-            className="botao botao--link"
-            onClick={() => {
-              setModo(cadastrando ? 'entrar' : 'cadastrar');
-              setErro(null);
-              setAviso(null);
-            }}
-          >
-            {cadastrando ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar agora'}
-          </button>
+          {!resetando && (
+            <button
+              type="button"
+              className="botao botao--link"
+              onClick={() => {
+                trocarModo(cadastrando ? 'entrar' : 'cadastrar');
+              }}
+            >
+              {cadastrando ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar agora'}
+            </button>
+          )}
+
+          {!cadastrando && !resetando && (
+            <button
+              type="button"
+              className="botao botao--link"
+              onClick={() => trocarModo('resetar')}
+            >
+              <Mail size={14} aria-hidden="true" /> Esqueci minha senha
+            </button>
+          )}
+
+          {resetando && (
+            <button
+              type="button"
+              className="botao botao--link"
+              onClick={() => trocarModo('entrar')}
+            >
+              Voltar para o login
+            </button>
+          )}
         </form>
       </section>
     </div>
