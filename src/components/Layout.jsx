@@ -1,16 +1,19 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Coffee, LayoutDashboard, LogOut, Moon, Package, ShoppingBag, Store, Sun } from 'lucide-react';
+import { Coffee, LayoutDashboard, LogOut, Moon, Package, Shield, ShoppingBag, Store, Sun } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLoja } from '../contexts/LojaContext.jsx';
 import { urlDoLogo } from '../services/lojaService.js';
+import { ehAdministrador } from '../lib/admin.js';
 
-const ITENS = [
+const ITENS_BASE = [
   { para: '/painel', rotulo: 'Painel', Icone: LayoutDashboard },
   { para: '/produtos', rotulo: 'Estoque', Icone: Package },
   { para: '/vendas', rotulo: 'Vendas', Icone: ShoppingBag },
   { para: '/loja', rotulo: 'Minha loja', Icone: Store },
 ];
+
+const ITENS_ADMIN = [{ para: '/admin', rotulo: 'Administração', Icone: Shield }];
 
 export function Marca({ escura = false }) {
   return (
@@ -56,13 +59,15 @@ export default function Layout() {
     localStorage.setItem('tema', escuro ? 'dark' : 'light');
   }, [escuro]);
 
+  const itens = ehAdministrador(usuario?.email) ? [...ITENS_BASE, ...ITENS_ADMIN] : ITENS_BASE;
+
   return (
     <div className="shell">
       <aside className="lateral">
         <IdentidadeDaConta escura />
 
         <nav className="lateral__menu" aria-label="Principal">
-          {ITENS.map(({ para, rotulo, Icone }) => (
+          {itens.map(({ para, rotulo, Icone }) => (
             <NavLink
               key={para}
               to={para}
@@ -108,7 +113,7 @@ export default function Layout() {
       </div>
 
       <nav className="abas-mobile" aria-label="Principal (celular)">
-        {ITENS.map(({ para, rotulo, Icone }) => (
+        {itens.map(({ para, rotulo, Icone }) => (
           <NavLink
             key={para}
             to={para}

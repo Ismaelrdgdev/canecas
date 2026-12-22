@@ -3,7 +3,7 @@ import { gerarId } from '../utils/geral.js';
 
 const BUCKET = 'lojas';
 const COLUNAS =
-  'user_id, nome, descricao, telefone, email_contato, instagram, cidade, logo_path, created_at, updated_at';
+  'user_id, nome, descricao, telefone, email_contato, instagram, cidade, logo_path, chave_pix, created_at, updated_at';
 
 // Retorna null enquanto o usuário ainda não preencheu o perfil da loja.
 export async function buscarLoja() {

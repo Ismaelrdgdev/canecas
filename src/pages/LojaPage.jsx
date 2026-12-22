@@ -23,6 +23,7 @@ function Formulario({ loja, onSalvar }) {
     email_contato: loja?.email_contato ?? '',
     instagram: loja?.instagram ?? '',
     cidade: loja?.cidade ?? '',
+    chave_pix: loja?.chave_pix ?? '',
   });
   const [arquivo, setArquivo] = useState(null);
   const [apagarLogo, setApagarLogo] = useState(false);
@@ -77,6 +78,7 @@ function Formulario({ loja, onSalvar }) {
         email_contato: email || null,
         instagram: instagram || null,
         cidade: campos.cidade.trim() || null,
+        chave_pix: campos.chave_pix.trim() || null,
         logo,
         apagarLogo,
       });
@@ -155,6 +157,14 @@ function Formulario({ loja, onSalvar }) {
           <label className="campo">
             <span className="campo__rotulo">Instagram <small>(opcional)</small></span>
             <input name="instagram" value={campos.instagram} onChange={alterar} placeholder="@minhaloja" maxLength={60} />
+          </label>
+
+          <label className="campo">
+            <span className="campo__rotulo">Chave Pix <small>(opcional)</small></span>
+            <input name="chave_pix" type="text" value={campos.chave_pix} onChange={alterar} placeholder="Ex.: 145.245.664-06" maxLength={120} />
+            <small className="campo__ajuda">
+              Usada para exibir nos comprovantes enviados pelo WhatsApp quando o cliente pagar via Pix.
+            </small>
           </label>
         </div>
 

@@ -11,6 +11,7 @@ import LojaPage from './pages/LojaPage.jsx';
 import PainelPage from './pages/PainelPage.jsx';
 import ProdutosPage from './pages/ProdutosPage.jsx';
 import VendasPage from './pages/VendasPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 
 export default function App() {
   if (!supabaseConfigurado) return <ConfigAusente />;
@@ -29,6 +30,7 @@ export default function App() {
                 <Route path="/produtos" element={<ProdutosPage />} />
                 <Route path="/vendas" element={<VendasPage />} />
                 <Route path="/loja" element={<LojaPage />} />
+                <Route path="/admin" element={<AdminPage />} />
               </Route>
             </Route>
 

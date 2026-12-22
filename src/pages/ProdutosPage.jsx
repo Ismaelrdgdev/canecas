@@ -7,6 +7,7 @@ import VendaModal from '../components/VendaModal.jsx';
 import ConfirmarModal from '../components/ui/ConfirmarModal.jsx';
 import EstadoVazio from '../components/ui/EstadoVazio.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
+import { useCategorias } from '../hooks/useCategorias.js';
 import { useProdutos } from '../hooks/useProdutos.js';
 import { registrarVenda } from '../services/vendasService.js';
 import { formatarInteiro, formatarMoeda } from '../utils/formatadores.js';
@@ -15,6 +16,7 @@ import { pluralizar } from '../utils/geral.js';
 export default function ProdutosPage() {
   const toast = useToast();
   const { produtos, carregando, erro, recarregar, criar, atualizar, excluir } = useProdutos();
+  const { categorias, criar: criarCategoria } = useCategorias();
 
   const [busca, setBusca] = useState('');
   const [produtoModal, setProdutoModal] = useState(null); // null | 'novo' | produto
@@ -36,12 +38,18 @@ export default function ProdutosPage() {
     );
   }, [produtos, busca]);
 
-  async function salvar({ ...dados }) {
+  async function salvar({ categoriaId, novaCategoria, ...dados }) {
+    let idCategoria = categoriaId;
+    if (novaCategoria) {
+      const existente = categorias.find((c) => c.nome.trim().toLowerCase() === novaCategoria.trim().toLowerCase());
+      idCategoria = existente ? existente.id : (await criarCategoria(novaCategoria.trim())).id;
+    }
+
     if (produtoModal === 'novo') {
-      await criar(dados);
+      await criar({ ...dados, categoria_id: idCategoria ?? null });
       toast.sucesso(`“${dados.nome}” cadastrado com ${formatarInteiro(dados.estoque)} em estoque.`);
     } else {
-      await atualizar(produtoModal, dados);
+      await atualizar(produtoModal, { ...dados, categoria_id: idCategoria ?? null });
       toast.sucesso(`“${dados.nome}” atualizado.`);
     }
     setProdutoModal(null);
@@ -136,7 +144,7 @@ export default function ProdutosPage() {
       <ProdutoModal
         aberto={Boolean(produtoModal)}
         produto={produtoModal === 'novo' ? null : produtoModal}
-        categorias={[]}
+        categorias={categorias}
         onSalvar={salvar}
         onFechar={() => setProdutoModal(null)}
       />
@@ -154,7 +162,7 @@ export default function ProdutosPage() {
       <VendaModal
         aberto={Boolean(vendendo)}
         produtos={produtos}
-        categorias={[]}
+        categorias={categorias}
         produtoInicialId={vendendo?.id}
         onSalvar={vender}
         onFechar={() => setVendendo(null)}

@@ -7,8 +7,7 @@ import { mensagemDeErro } from '../lib/erros.js';
 import { agruparPorCategoria } from '../utils/categorias.js';
 import { formatarInteiro, formatarMoeda } from '../utils/formatadores.js';
 import { FORMA_PADRAO, rotuloForma } from '../utils/pagamento.js';
-
-const CHAVE_PIX = '145.245.664-06';
+import { useLoja } from '../contexts/LojaContext.jsx';
 
 const PRODUTO_EXCLUIDO = '__excluido__';
 
@@ -16,6 +15,7 @@ const PRODUTO_EXCLUIDO = '__excluido__';
 function Formulario({ produtos, categorias, venda, produtoInicialId, onSalvar, onFechar }) {
   const editando = Boolean(venda);
   const produtoDaVenda = venda?.produto_id ?? null;
+  const { loja } = useLoja();
 
   const [produtoId, setProdutoId] = useState(
     editando ? produtoDaVenda ?? PRODUTO_EXCLUIDO : produtoInicialId ?? '',
@@ -40,7 +40,7 @@ function Formulario({ produtos, categorias, venda, produtoInicialId, onSalvar, o
       `• Quantidade: ${vendaRef.quantidade || qtd}\n` +
       `• Total: ${formatarMoeda(vendaRef.total || total)}\n` +
       `• Forma de pagamento: ${formaNome}\n` +
-      ((vendaRef.forma_pagamento || forma) === 'pix' ? `• Chave Pix: ${CHAVE_PIX}\n` : '') +
+      ((vendaRef.forma_pagamento || forma) === 'pix' && loja?.chave_pix ? `• Chave Pix: ${loja.chave_pix}\n` : '') +
       `Por favor, efetue o pagamento selecionado. Obrigado!`;
     return texto;
   };
